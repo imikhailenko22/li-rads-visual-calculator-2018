@@ -1,20 +1,14 @@
 import React, { useMemo, useState } from "react";
 
 /**
- * LI-RADS Visual Calculator (CT/MRI v2018)
- * ---------------------------------------------------------------
- * This single-file React + Tailwind app uses the following sequence: observation type → special conditions → major features → size →
- * ancillary features → category. It also adds an optional image layer so you
- * can show real APHE/washout/capsule/threshold-growth examples from the LI-RADS
- * manual
- *
- * IMPORTANT: Educational aid only. Not a medical device. Do not use for primary
- * diagnosis. Verify with the official LI-RADS manual and institutional policy.
+ * CT/MRI LI-RADS v2018 calculator.
+ * Educational aid only. Not a medical device or a substitute for primary diagnosis.
+ * Verify results against the official LI-RADS manual and institutional policy.
  */
 
 import { Analytics } from "@vercel/analytics/react";
 
-// -------- Special-question image imports --------
+// Special-question image imports
 import ApheRim2 from "./assets/features/special/malignant-non-hcc/aphe-rim/positive/aphe-rim-ref11.png";
 import ApheRim3 from "./assets/features/special/malignant-non-hcc/aphe-rim/positive/aphe-rim-ref12.png";
 import ApheRim4 from "./assets/features/special/malignant-non-hcc/aphe-rim/positive/aphe-rim-ref13.png";
@@ -77,10 +71,9 @@ import distinctiveNodWithout2 from "./assets/features/benign-def/distinctiveNodW
 
 import liverAbEx1 from "./assets/features/benign-def/liverAbscess/examples/benign-liverAbscess-ex1.png";
 
-// -------- Image helpers --------
+// Image helpers
 type GalleryItem = { url: string; label: string };
 
-// ✅ NEW: allow certain galleries to use wider lightbox sizing
 type LightboxLayout = "default" | "wide";
 
 function listFrom(
@@ -98,10 +91,8 @@ function listFrom(
 function parseFirstNumber(raw: string): number | null {
   if (!raw) return null;
 
-  // Replace commas with dots (handles European decimal input like "5,5")
   const cleaned = raw.trim().replace(",", ".");
 
-  // Grab the first number pattern in the string
   const m = cleaned.match(/-?\d+(\.\d+)?/);
   if (!m) return null;
 
@@ -113,24 +104,6 @@ function toMm(value: number, unit: "mm" | "cm"): number {
   return unit === "cm" ? value * 10 : value;
 }
 
-// function maxReportedSizeMm(
-//   sizeA: string,
-//   sizeB: string,
-//   unit: "mm" | "cm"
-// ): number | null {
-//   const a = parseFirstNumber(sizeA);
-//   const b = parseFirstNumber(sizeB);
-
-//   if (a == null && b == null) return null;
-
-//   const aMm = a == null ? null : toMm(a, unit);
-//   const bMm = b == null ? null : toMm(b, unit);
-
-//   if (aMm == null) return bMm;
-//   if (bMm == null) return aMm;
-//   return Math.max(aMm, bMm);
-// }
-
 type SizeBucket = "<10" | "10-19" | ">=20";
 
 function bucketFromMm(mm: number): SizeBucket {
@@ -139,7 +112,7 @@ function bucketFromMm(mm: number): SizeBucket {
   return ">=20";
 }
 
-// -------- Major-feature images (APHE, washout, capsule, growth) --------
+// Major-feature images (APHE, washout, capsule, growth)
 
 const APHE_MODS = import.meta.glob(
   "./assets/features/aphe-nonrim/*.{png,jpg,jpeg,webp}",
@@ -177,7 +150,6 @@ const GROWTH_IMAGES = listFrom(
   "No threshold growth"
 );
 
-// Split APHE into examples vs pitfalls using labels
 const APHE_EXAMPLE_IMAGES: GalleryItem[] = APHE_IMAGES.filter(
   (img) => img.label === "APHE present"
 );
@@ -185,7 +157,6 @@ const APHE_PITFALL_IMAGES: GalleryItem[] = APHE_IMAGES.filter(
   (img) => img.label !== "APHE present"
 );
 
-// Split nonperipheral washout
 const WASHOUT_EXAMPLE_IMAGES: GalleryItem[] = WASHOUT_IMAGES.filter(
   (img) => img.label === "Nonperipheral washout"
 );
@@ -193,7 +164,6 @@ const WASHOUT_PITFALL_IMAGES: GalleryItem[] = WASHOUT_IMAGES.filter(
   (img) => img.label === "No washout"
 );
 
-// Split enhancing capsule
 const CAPSULE_EXAMPLE_IMAGES: GalleryItem[] = CAPSULE_IMAGES.filter(
   (img) => img.label === "Enhancing capsule"
 );
@@ -216,9 +186,7 @@ const LR_M_OVERRIDE_FEATURES = [
   },
 ] as const;
 
-// Re-usable benign sub-features used by LR-1 and LR-2
-
-// -------- Special-question config --------
+// Special-question config
 
 type SpecialKey =
   | "examCompromised"
@@ -245,9 +213,6 @@ type SpecialVisualConfig =
   | { type: "features"; title: string; features: SpecialFeature[] };
 
 const BENIGN_FEATURES: SpecialFeature[] = [
-  // FeatureCheckboxPanel lays benign/probably-benign entities into two manual
-  // columns so the left column ends with Other and does not stretch neighboring
-  // cards when Other expands.
   { id: "cyst", label: "Cyst" },
   { id: "perfusionAlt", label: "Perfusion alteration" },
   { id: "hemangioma", label: "Hemangioma" },
@@ -286,7 +251,6 @@ const PROBABLY_BENIGN_FEATURES: SpecialFeature[] = [
   ...BENIGN_FEATURES.filter((f) => f.id === "distinctiveNodWithout"),
 ];
 
-// Galleries keyed by logical name
 const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
   growth_examples: GROWTH_IMAGES,
 
@@ -300,7 +264,7 @@ const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
     { url: Cyst1, label: "Cyst example 1" },
     { url: Cyst2, label: "Cyst example 2" },
   ],
-  
+
   hepaticFat_positive: [
     { url: hepaticFat1, label: "Hepatic fat deposition example 1" },
     { url: hepaticFat2, label: "Hepatic fat deposition example 2" },
@@ -356,7 +320,6 @@ const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
     { url: TivPit3, label: "Parenchymal mass without definite TIV" },
   ],
 
-  // Rim APHE
   rimAphe_positive: [
     { url: ApheRim2, label: "Rim APHE example 1" },
     { url: ApheRim3, label: "Rim APHE example 2" },
@@ -365,7 +328,6 @@ const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
     { url: ApheRim6, label: "Rim APHE example 5" },
   ],
 
-  // Peripheral washout (LR-M)
   peripheralWashout_positive: [
     { url: PeripheralWashout1, label: "Peripheral washout example 1 (CT)" },
     {
@@ -405,7 +367,6 @@ const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
     { url: SizeRef, label: "Correct vs incorrect size measurement techniques" },
   ],
 
-  // Major-feature examples/pitfalls
   aphe_examples: APHE_EXAMPLE_IMAGES,
   aphe_pitfalls: APHE_PITFALL_IMAGES,
   washout_examples: WASHOUT_EXAMPLE_IMAGES,
@@ -414,7 +375,6 @@ const SPECIAL_GALLERIES: Record<string, GalleryItem[]> = {
   capsule_pitfalls: CAPSULE_PITFALL_IMAGES,
 };
 
-// Special options + labels
 const SPECIAL_OPTIONS: { value: SpecialKey | "none"; label: string }[] = [
   {
     value: "examCompromised",
@@ -434,7 +394,6 @@ const SPECIAL_OPTIONS: { value: SpecialKey | "none"; label: string }[] = [
   { value: "none", label: "None apply" },
 ];
 
-// Visual config per special key
 const SPECIAL_OPTION_CONFIG: Partial<Record<SpecialKey, SpecialVisualConfig>> =
   {
     examCompromised: { type: "simple", keyPrefix: "examCompromised" },
@@ -497,8 +456,6 @@ function getAvailableTargetoidFeatures(
   });
 }
 
-// --- helpers for special visual config ---
-
 function hasGallery(key: string): boolean {
   return (SPECIAL_GALLERIES[key]?.length ?? 0) > 0;
 }
@@ -520,7 +477,6 @@ function specialOptionHasVisuals(key: SpecialKey): boolean {
   });
 }
 
-// read current special selection from booleans
 function getSelectedSpecial(u: UntreatedInputs): SpecialKey | "none" {
   if (u.examCompromised) return "examCompromised";
   if (u.definitelyBenign) return "definitelyBenign";
@@ -530,7 +486,6 @@ function getSelectedSpecial(u: UntreatedInputs): SpecialKey | "none" {
   return "none";
 }
 
-// LR recommendations shown in the output
 const RECOMMENDATIONS: Record<string, string> = {
   "LR-TIV":
     "Multidisciplinary discussion for tailored workup. May include biopsy.",
@@ -596,8 +551,6 @@ const CATEGORY_COLORS: Record<
 const FEEDBACK_FORM_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLSdn9ifHMhy2LwgmYPbMdC6AOEvL654C-s8NHCsJP6rY_XXjTw/viewform?usp=header";
 
-// -------- Major-feature gallery (with zoom) --------
-
 function CloseCircleButton({
   onClick,
   className = "",
@@ -612,14 +565,13 @@ function CloseCircleButton({
       aria-label="Close"
       className={
         "inline-flex h-10 w-10 items-center justify-center rounded-full " +
-        // subtle but visible contrast
         "bg-white/90 text-slate-525 border border-slate-200 shadow-sm " +
         "hover:bg-white hover:text-slate-900 hover:shadow " +
         "focus:outline-none focus:ring-2 focus:ring-blue-600/30 " +
         className
       }
     >
-      {/* SVG is centered reliably; block prevents baseline drift */}
+
       <svg
         viewBox="0 0 24 24"
         className="block h-5 w-5"
@@ -636,9 +588,6 @@ function CloseCircleButton({
   );
 }
 
-// Lightbox for special-question galleries (examples/pitfalls) with zoom
-
-// Ancillary feature summary choice
 type AncillaryEffect = "malignancy" | "benignity" | "hcc";
 
 type AncillaryFeature = {
@@ -776,12 +725,10 @@ function getAvailableAncillaryFeatures(
 }
 
 function SpecialLightbox({
-  //title,
   images,
   layout = "default",
   onClose,
 }: {
-  //title: string;
   images: GalleryItem[];
   layout?: LightboxLayout;
   onClose: () => void;
@@ -832,7 +779,6 @@ function SpecialLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-3">
-          {/* <div className="text-sm text-white/80">{title}</div> */}
 
           <div className="flex items-center gap-4">
             <button
@@ -851,7 +797,7 @@ function SpecialLightbox({
                 className="absolute right-2 top-2 z-20"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onClose(); // ✅ correct for SpecialLightbox
+                  onClose();
                 }}
               />
 
@@ -887,7 +833,6 @@ function SpecialLightbox({
   );
 }
 
-// External image URLs for teaching tiles (optional)
 interface ImageConfig {
   enabled: boolean;
   apheUrl: string;
@@ -896,7 +841,6 @@ interface ImageConfig {
   tgUrl: string;
 }
 
-// Untreated inputs
 type MajorFeatureStatus = "" | "yes" | "no" | "nonEvaluable";
 
 interface UntreatedInputs {
@@ -938,18 +882,8 @@ interface AppState {
   untreated: UntreatedInputs;
   images: ImageConfig;
   imaging: ImagingSelection;
-  report: ReportMeta; // ✅ add
+  report: ReportMeta;
 }
-
-// ------------- Helpers -------------
-
-// function Pill({ children }: { children: React.ReactNode }) {
-//   return (
-//     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 border">
-//       {children}
-//     </span>
-//   );
-// }
 
 function AutoGrowingReportTextarea({
   value,
@@ -974,9 +908,6 @@ function AutoGrowingReportTextarea({
       lastAutoHeightRef.current == null ||
       Math.abs(currentHeight - lastAutoHeightRef.current) < 3;
 
-    // On first render or when switching Essentials / Full macro, reset the box
-    // to the content height. On ordinary report updates, keep a user's manual
-    // resize unless the content grows beyond the available height.
     if (formatChanged || wasStillAutoSized) {
       el.style.height = "auto";
       const nextHeight = el.scrollHeight + 6;
@@ -1074,39 +1005,7 @@ function Stat({
   );
 }
 
-// function RadioRow({
-//   name,
-//   value,
-//   onChange,
-//   options,
-// }: {
-//   name: string;
-//   value: string;
-//   onChange: (v: string) => void;
-//   options: Array<{ value: string; label: string }>;
-// }) {
-//   return (
-//     <div className="flex flex-col gap-3">
-//       {options.map((opt) => (
-//         <label
-//           key={opt.value}
-//           className="flex items-center gap-3 p-3 border rounded-2xl hover:shadow-sm cursor-pointer"
-//         >
-//           <input
-//             type="radio"
-//             name={name}
-//             className="h-5 w-5 accent-blue-600"
-//             checked={value === opt.value}
-//             onChange={() => onChange(opt.value)}
-//           />
-//           <span className="font-medium">{opt.label}</span>
-//         </label>
-//       ))}
-//     </div>
-//   );
-// }
-
-// ------------- LI-RADS Decision Engine -------------
+// LI-RADS Decision Engine
 
 const CATEGORY_ORDER = ["LR-1", "LR-2", "LR-3", "LR-4", "LR-5"] as const;
 
@@ -1122,7 +1021,10 @@ type EngineResult = {
   explanation: string[];
 };
 
-function computeBaseMajorCategory(inputs: UntreatedInputs): UntreatedCategory {
+function computeBaseMajorCategory(
+  inputs: UntreatedInputs,
+  steps?: string[]
+): UntreatedCategory {
   const sizeBucket = inputs.sizeBucket;
   const hasAPHE = inputs.aphe;
   const hasWashout = inputs.washout;
@@ -1130,18 +1032,35 @@ function computeBaseMajorCategory(inputs: UntreatedInputs): UntreatedCategory {
   const hasTG = inputs.thresholdGrowth;
   const otherCount = [hasWashout, hasCapsule, hasTG].filter(Boolean).length;
 
+  steps?.push(`Size bucket: ${sizeBucket}`);
+  steps?.push(
+    `Major features → APHE: ${hasAPHE ? "yes" : "no"}; washout: ${
+      hasWashout ? "yes" : "no"
+    }; capsule: ${hasCapsule ? "yes" : "no"}; threshold growth: ${
+      hasTG ? "yes" : "no"
+    }`
+  );
+
   let base: UntreatedCategory = "LR-3";
 
   if (sizeBucket === "<10") {
     if (hasAPHE && (hasWashout || hasCapsule || hasTG)) {
+      steps?.push(
+        "<10 mm with APHE and another major feature → LR-4 (cannot be LR-5 under 10 mm)."
+      );
       base = "LR-4";
     } else {
+      steps?.push("<10 mm without sufficient features → LR-3.");
       base = "LR-3";
     }
   } else if (sizeBucket === "10-19") {
     if (hasAPHE && (hasWashout || hasTG)) {
+      steps?.push("10–19 mm + APHE + (washout OR threshold growth) → LR-5.");
       base = "LR-5";
     } else if (hasAPHE && otherCount >= 2) {
+      steps?.push(
+        "10–19 mm + APHE + any two of {washout, capsule, threshold growth} → LR-5."
+      );
       base = "LR-5";
     } else if (
       hasAPHE &&
@@ -1150,22 +1069,34 @@ function computeBaseMajorCategory(inputs: UntreatedInputs): UntreatedCategory {
       !hasWashout &&
       !hasTG
     ) {
+      steps?.push("10–19 mm + APHE + capsule only → LR-4.");
       base = "LR-4";
     } else if (hasAPHE && otherCount === 0) {
+      steps?.push("10–19 mm + APHE only → LR-3.");
       base = "LR-3";
     } else if (!hasAPHE && otherCount >= 2) {
+      steps?.push(
+        "10–19 mm without APHE but with ≥2 other major features → LR-4."
+      );
       base = "LR-4";
     } else {
+      steps?.push("10–19 mm without qualifying patterns → LR-3.");
       base = "LR-3";
     }
   } else if (sizeBucket === ">=20") {
     if (hasAPHE && otherCount >= 1) {
+      steps?.push(
+        "≥20 mm + APHE + ≥1 of {washout, capsule, threshold growth} → LR-5."
+      );
       base = "LR-5";
     } else if (hasAPHE && otherCount === 0) {
+      steps?.push("≥20 mm + APHE only → LR-4.");
       base = "LR-4";
     } else if (!hasAPHE && otherCount >= 1) {
+      steps?.push("≥20 mm without APHE but with ≥1 other major feature → LR-4.");
       base = "LR-4";
     } else {
+      steps?.push("≥20 mm without qualifying patterns → LR-3.");
       base = "LR-3";
     }
   }
@@ -1208,81 +1139,7 @@ function computeUntreated(inputs: UntreatedInputs): EngineResult {
     steps.push("Observation probably benign → base category LR-2.");
     base = "LR-2";
   } else {
-    const sizeBucket = inputs.sizeBucket;
-    const hasAPHE = inputs.aphe;
-    const hasWashout = inputs.washout;
-    const hasCapsule = inputs.capsule;
-    const hasTG = inputs.thresholdGrowth;
-    const otherCount = [hasWashout, hasCapsule, hasTG].filter(Boolean).length;
-
-    steps.push(`Size bucket: ${sizeBucket}`);
-    steps.push(
-      `Major features → APHE: ${hasAPHE ? "yes" : "no"}; washout: ${
-        hasWashout ? "yes" : "no"
-      }; capsule: ${hasCapsule ? "yes" : "no"}; threshold growth: ${
-        hasTG ? "yes" : "no"
-      }`
-    );
-
-    base = "LR-3";
-
-    if (sizeBucket === "<10") {
-    if (hasAPHE && (hasWashout || hasCapsule || hasTG)) {
-      steps.push(
-        "<10 mm with APHE and another major feature → LR-4 (cannot be LR-5 under 10 mm)."
-      );
-      base = "LR-4";
-    } else {
-      steps.push("<10 mm without sufficient features → LR-3.");
-      base = "LR-3";
-    }
-  } else if (sizeBucket === "10-19") {
-    if (hasAPHE && (hasWashout || hasTG)) {
-      steps.push("10–19 mm + APHE + (washout OR threshold growth) → LR-5.");
-      base = "LR-5";
-    } else if (hasAPHE && otherCount >= 2) {
-      steps.push(
-        "10–19 mm + APHE + any two of {washout, capsule, threshold growth} → LR-5."
-      );
-      base = "LR-5";
-    } else if (
-      hasAPHE &&
-      otherCount === 1 &&
-      hasCapsule &&
-      !hasWashout &&
-      !hasTG
-    ) {
-      steps.push("10–19 mm + APHE + capsule only → LR-4.");
-      base = "LR-4";
-    } else if (hasAPHE && otherCount === 0) {
-      steps.push("10–19 mm + APHE only → LR-3.");
-      base = "LR-3";
-    } else if (!hasAPHE && otherCount >= 2) {
-      steps.push(
-        "10–19 mm without APHE but with ≥2 other major features → LR-4."
-      );
-      base = "LR-4";
-    } else {
-      steps.push("10–19 mm without qualifying patterns → LR-3.");
-      base = "LR-3";
-    }
-  } else if (sizeBucket === ">=20") {
-    if (hasAPHE && otherCount >= 1) {
-      steps.push(
-        "≥20 mm + APHE + ≥1 of {washout, capsule, threshold growth} → LR-5."
-      );
-      base = "LR-5";
-    } else if (hasAPHE && otherCount === 0) {
-      steps.push("≥20 mm + APHE only → LR-4.");
-      base = "LR-4";
-    } else if (!hasAPHE && otherCount >= 1) {
-      steps.push("≥20 mm without APHE but with ≥1 other major feature → LR-4.");
-      base = "LR-4";
-    } else {
-      steps.push("≥20 mm without qualifying patterns → LR-3.");
-      base = "LR-3";
-    }
-  }
+    base = computeBaseMajorCategory(inputs, steps);
 
     const selectedLrMOverrideFeatures = LR_M_OVERRIDE_FEATURES.filter((f) =>
       inputs.lrMOverrideFeatureIds.includes(f.id)
@@ -1369,17 +1226,12 @@ function computeUntreated(inputs: UntreatedInputs): EngineResult {
   return { category: finalCat, title: titles[finalCat], explanation: steps };
 }
 
-// -------- Styles for examples / pitfalls pills --------
+// Styles for examples / pitfalls pills
 const examplesButtonClass =
   "inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100";
 
 const majorExamplesPillClass =
   "inline-flex items-center gap-1 rounded-2xl border border-blue-200 bg-blue-50 px-3 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-100";
-
-// const ghostLinkClass =
-//   "inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium " +
-//   "text-slate-700 hover:text-slate-900 hover:bg-slate-100 " +
-//   "focus:outline-none focus:ring-2 focus:ring-blue-600/30";
 
 const GALLERY_LAYOUT: Record<string, LightboxLayout> = {
   capsule_examples: "wide",
@@ -1399,7 +1251,6 @@ function renderSpecialVisualPanel(
   const cfg = SPECIAL_OPTION_CONFIG[key];
   if (!cfg) return null;
 
-  // SIMPLE CASE (currently only TIV configured)
   if (cfg.type === "simple") {
     const posKey = `${cfg.keyPrefix}_positive`;
     const negKey = `${cfg.keyPrefix}_negative`;
@@ -1429,8 +1280,6 @@ function renderSpecialVisualPanel(
     );
   }
 
-  // The probably-benign panel doubles as a complete reference list, so show
-  // every entity there even when an example image is not yet available.
   const configuredFeatures = featureOverride ?? cfg.features;
   const visibleFeatures =
     key === "probablyBenign"
@@ -1676,55 +1525,7 @@ const benignVisualRightFeatures = benignVisualRightOrder
   );
 }
 
-// ------------- App -------------
-
-// function Alert({
-//   title,
-//   message,
-//   actionLabel,
-//   onAction,
-//   variant = "danger",
-// }: {
-//   title: string;
-//   message: string;
-//   actionLabel?: string;
-//   onAction?: () => void;
-//   variant?: "danger" | "warning";
-// }) {
-//   const styles =
-//     variant === "danger"
-//       ? {
-//           wrap: "border-red-200 bg-red-50 text-red-900",
-//           title: "text-red-900",
-//           msg: "text-red-800",
-//           btn: "border-red-200 text-red-700 hover:bg-red-100",
-//         }
-//       : {
-//           wrap: "border-red-200 bg-red-50 text-red-900",
-//           title: "text-red-900",
-//           msg: "text-red-800",
-//           btn: "border-red-200 text-red-800 hover:bg-red-100",
-//         };
-
-//   return (
-//     <div className={`rounded-2xl border px-4 py-3 ${styles.wrap}`}>
-//       <div className={`font-semibold ${styles.title}`}>{title}</div>
-//       <div className={`mt-1 text-sm ${styles.msg}`}>{message}</div>
-
-//       {actionLabel && onAction && (
-//         <div className="mt-3 flex justify-center">
-//           <button
-//             type="button"
-//             className={`inline-flex items-center rounded-xl border bg-white px-3 py-2 text-sm font-medium ${styles.btn}`}
-//             onClick={onAction}
-//           >
-//             {actionLabel}
-//           </button>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
+// App
 
 type SizeUnit = "mm" | "cm";
 type ReportFormat = "essentials" | "fullMacro";
@@ -2159,30 +1960,9 @@ export default function App() {
     },
   });
 
-  // const [isEditingSize, setIsEditingSize] = useState(false);
-
-  // const sizeBlurTimerRef = React.useRef<number | null>(null);
-
-  // const handleSizeFocus = () => {
-  //   if (sizeBlurTimerRef.current) {
-  //     window.clearTimeout(sizeBlurTimerRef.current);
-  //     sizeBlurTimerRef.current = null;
-  //   }
-  //   setIsEditingSize(true);
-  // };
-
-  // const handleSizeBlur = () => {
-  //   // Delay so switching between the two size inputs doesn't flash warnings
-  //   sizeBlurTimerRef.current = window.setTimeout(() => {
-  //     setIsEditingSize(false);
-  //     sizeBlurTimerRef.current = null;
-  //   }, 120);
-  // };
-
   const [expandedSpecialKey, setExpandedSpecialKey] =
     useState<SpecialKey | null>(null);
 
-  // ✅ UPDATED: store optional layout per gallery
   const [specialGallery, setSpecialGallery] = useState<{
     title: string;
     items: GalleryItem[];
@@ -2365,7 +2145,6 @@ export default function App() {
 
   const [copied, setCopied] = useState(false);
   const [showRequiredIndicators, setShowRequiredIndicators] = useState(false);
-  const [showDevelopmentTeam, setShowDevelopmentTeam] = useState(false);
 
   const [hasAnsweredInitialQuestion, setHasAnsweredInitialQuestion] =
     useState(false);
@@ -2475,7 +2254,6 @@ export default function App() {
 
   const reset = () => window.location.reload();
 
-  // ✅ UPDATED: accept layout override
   const openSpecialGallery = (
     title: string,
     galleryKey: string,
@@ -2514,84 +2292,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
+
+      <nav aria-label="Main navigation" className="-mx-4 -mt-4 mb-7 border-b border-slate-200 bg-white px-4 py-[18px] md:-mx-8 md:-mt-8 md:px-8">
+        <div className="mx-auto flex max-w-[1050px] flex-wrap items-center justify-between gap-4">
+          <a href="./" className="text-lg font-extrabold leading-tight text-slate-800 no-underline hover:text-blue-700">
+            LI-RADS Visual Calculator
+          </a>
+          <div className="flex items-center gap-5 text-sm font-semibold">
+            <a href="./" aria-current="page" className="text-slate-900 no-underline">Calculator</a>
+            <a href="./about.html" className="text-blue-700 no-underline hover:underline">About</a>
+          </div>
+        </div>
+      </nav>
       {specialGallery && (
         <SpecialLightbox
-          //title={specialGallery.title}
           images={specialGallery.items}
           layout={specialGallery.layout ?? "default"}
           onClose={() => setSpecialGallery(null)}
         />
-      )}
-
-      {showDevelopmentTeam && (
-        <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setShowDevelopmentTeam(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="development-team-title"
-            className="relative w-full max-w-2xl rounded-3xl border bg-white p-6 shadow-xl md:p-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              aria-label="Close development team"
-              onClick={() => setShowDevelopmentTeam(false)}
-              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.25"
-                strokeLinecap="round"
-              >
-                <path d="M6 6l12 12" />
-                <path d="M18 6L6 18" />
-              </svg>
-            </button>
-
-            <div className="px-10 text-center">
-              <h2
-                id="development-team-title"
-                className="text-xl font-bold text-gray-900"
-              >
-                Development Team
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Contributors to the LI-RADS v2018 Visual Calculator.
-              </p>
-            </div>
-
-            <div className="mt-6">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {[
-                  "Ilia Mikhailenko",
-                  "Claude Sirlin, MD",
-                  "Victoria Chernyak, MD",
-                  "An Tang, MD, MSc",
-                  "Alexandra Roudenko, MD",
-                  "Guilherme Cunha, MD",
-                  "Walter Henderson",
-                ].map((name, index) => (
-                  <div
-                    key={name}
-                    className={
-                      "rounded-2xl border bg-gray-50 px-4 py-3 text-center text-sm font-medium text-gray-700" +
-                      (index === 6 ? " sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.375rem)]" : "")
-                    }
-                  >
-                    {name}
-                  </div>
-                ))}
-              </div>
-
-            </div>
-          </div>
-        </div>
       )}
 
       <div className="mx-auto max-w-7xl space-y-6">
@@ -2622,6 +2340,7 @@ export default function App() {
 
         <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
+            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.14em] text-blue-600">CT/MRI LI-RADS v2018 · PUBLISHED FRAMEWORK</p>
             <h1 className="text-2xl md:text-3xl font-black tracking-tight">
               LI-RADS v2018 Visual Calculator
             </h1>
@@ -2638,7 +2357,7 @@ export default function App() {
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left column: inputs */}
+
           <div className="lg:col-span-2 space-y-6">
             <Section
               title={
@@ -2730,7 +2449,7 @@ export default function App() {
               subtitle="These values will be inserted into the auto-generated report."
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Observation # */}
+
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-gray-700 leading-none mb-1 pl-1">
                     Observation #
@@ -2745,7 +2464,6 @@ export default function App() {
                   />
                 </div>
 
-                {/* Location */}
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-gray-700 leading-none mb-1 pl-1">
                     Segment (S)
@@ -2800,7 +2518,6 @@ export default function App() {
                             onClick={(e) => {
                               e.stopPropagation();
 
-                              // ✅ TIV: open examples immediately (no pitfalls, no expand panel)
                               if (key === "tiv") {
                                 openSpecialGallery(
                                   "Examples of TIV (true tumor in vein)",
@@ -2811,7 +2528,6 @@ export default function App() {
                                 return;
                               }
 
-                              // Default behavior for other special options
                               setExpandedSpecialKey((prev) =>
                                 prev === key ? null : (key as SpecialKey)
                               );
@@ -2856,7 +2572,7 @@ export default function App() {
               }
             >
               <div className="space-y-4">
-                {/* Size is now always here, regardless of pathway */}
+
                 <SizeInputBlock
                   title={
                     selectedSpecial === "tiv"
@@ -2944,7 +2660,7 @@ export default function App() {
                   )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Series # */}
+
                   <div className="space-y-1">
                     <div className="text-xs font-semibold text-gray-700 leading-none mb-1 pl-1">
                       Series #
@@ -2959,7 +2675,6 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Image # */}
                   <div className="space-y-1">
                     <div className="text-xs font-semibold text-gray-700 leading-none mb-1 pl-1">
                       Image #
@@ -3073,7 +2788,6 @@ export default function App() {
               </Section>
             )}
 
-            {/* Ancillary */}
             {String(result.category) !== "LR-M" && (
               <Section title="Select any ancillary features present:">
                 <div className="rounded-2xl border bg-white p-4">
@@ -3176,7 +2890,6 @@ export default function App() {
             )}
           </div>
 
-          {/* Right column: result & report */}
           <div
             ref={resultsRailRef}
             className={
@@ -3252,7 +2965,7 @@ export default function App() {
 
             <Section title="Case Report">
               <div className="relative">
-                {/* Anchor that doesn't create spacing */}
+
                 <span
                   id="case-report-anchor"
                   className="absolute -top-2 left-0"
@@ -3321,23 +3034,12 @@ export default function App() {
               </div>
             </Section>
 
-            <button
-              type="button"
-              onClick={() => setShowDevelopmentTeam(true)}
+            <a
+              href="./about.html"
               className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-5 text-lg font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50"
             >
-              Development Team
-            </button>
-
-            {/* <Section title="Quick Reference">
-              <div className="flex flex-wrap gap-2">
-                <Pill>Non-rim APHE</Pill>
-                <Pill>Non-peripheral washout</Pill>
-                <Pill>Enhancing capsule</Pill>
-                <Pill>Threshold growth</Pill>
-                <Pill>Size thresholds: &lt;10 / 10–19 / ≥20 mm</Pill>
-              </div>
-            </Section> */}
+              About the Calculator
+            </a>
 
             <Section
               title="Feedback"
@@ -3368,7 +3070,7 @@ export default function App() {
   );
 }
 
-// ------------- Report + Clipboard -------------
+// Report + Clipboard
 
 function buildReport(
   state: AppState,
